@@ -1,0 +1,21 @@
+{
+  "name": "fruit-ninja-game",
+  "version": "1.0.0",
+  "description": "A fruit slicing game built with TypeScript and Canvas",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "keywords": [
+    "typescript",
+    "canvas",
+    "game",
+    "fruit-ninja"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
