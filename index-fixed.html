@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>切水果游戏 - Fruit Ninja</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #gameContainer {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    #gameCanvas {
+      display: block;
+      cursor: crosshair;
+    }
+
+    #uiOverlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #scorePanel {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    #timerPanel {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    #comboPanel {
+      position: absolute;
+      top: 70px;
+      left: 20px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    #highScorePanel {
+      position: absolute;
+      top: 120px;
+      left: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    #startScreen, #gameOverScreen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      pointer-events: auto;
+      z-index: 100;
+    }
+
+    #gameOverScreen {
+      display: none;
+    }
+
+    .screen h1 {
+      font-size: 48px;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .screen button {
+      padding: 15px 40px;
+      font-size: 24px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 10px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      font-weight: bold;
+      pointer-events: auto;
+    }
+
+    .screen button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .settings {
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      font-size: 18px;
+    }
+
+    .setting-item label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .setting-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .theme-buttons {
+      display: flex;
+      gap: 15px;
+    }
+
+    .theme-btn {
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+      pointer-events: auto;
+    }
+
+    .theme-btn.active {
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+
+    #finalScore {
+      font-size: 36px;
+      margin: 20px 0;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .bright-theme {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+
+    .dark-theme {
+      background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+      color: #fff;
+    }
+
+    .bright-theme button {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: #fff;
+    }
+
+    .dark-theme button {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: #fff;
+    }
+
+    .bright-theme .theme-btn.bright {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .bright-theme .theme-btn.dark {
+      background: #333;
+    }
+
+    .dark-theme .theme-btn.bright {
+      background: #333;
+    }
+
+    .dark-theme .theme-btn.dark {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    #debugPanel {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.7);
+      color: #0f0;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      max-width: 400px;
+      max-height: 200px;
+      overflow-y: auto;
+      display: none;
+      z-index: 1000;
+    }
+
+    #debugPanel.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="uiOverlay">
+      <div id="scorePanel">分数: 0</div>
+      <div id="timerPanel">时间: 60s</div>
+      <div id="comboPanel">连击: 0</div>
+      <div id="highScorePanel">最高分: 0</div>
+    </div>
+
+    <div id="startScreen" class="screen bright-theme">
+      <h1>🍉 切水果游戏 🍉</h1>
+      <button id="startBtn">开始游戏</button>
+      
+      <div class="settings">
+        <div class="setting-item">
+          <label>
+            <input type="checkbox" id="bombEndGame" checked>
+            碰到炸弹直接结束游戏
+          </label>
+        </div>
+        
+        <div class="setting-item">
+          <span>主题:</span>
+          <div class="theme-buttons">
+            <button class="theme-btn bright active" data-theme="bright">鲜艳</button>
+            <button class="theme-btn dark" data-theme="dark">暗黑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameOverScreen" class="screen bright-theme">
+      <h1>游戏结束!</h1>
+      <div id="finalScore">最终分数: 0</div>
+      <button id="restartBtn">再来一局</button>
+      
+      <div class="settings">
+        <div class="setting-item">
+          <label>
+            <input type="checkbox" id="bombEndGame2" checked>
+            碰到炸弹直接结束游戏
+          </label>
+        </div>
+        
+        <div class="setting-item">
+          <span>主题:</span>
+          <div class="theme-buttons">
+            <button class="theme-btn bright active" data-theme="bright">鲜艳</button>
+            <button class="theme-btn dark" data-theme="dark">暗黑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="debugPanel"></div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      var DEBUG = true;
+      var debugPanel = document.getElementById('debugPanel');
+      var debugLogs = [];
+
+      function debugLog(message) {
+        console.log('[FruitNinja]', message);
+        if (DEBUG && debugPanel) {
+          var timestamp = new Date().toLocaleTimeString();
+          debugLogs.push('[' + timestamp + '] ' + message);
+          if (debugLogs.length > 50) {
+            debugLogs.shift();
+          }
+          debugPanel.innerHTML = debugLogs.join('<br>');
+          debugPanel.scrollTop = debugPanel.scrollHeight;
+        }
+      }
+
+      function randomRange(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(randomRange(min, max + 1));
+      }
+
+      function now() {
+        return performance.now();
+      }
+
+      function lineCircleIntersection(lineStart, lineEnd, circleCenter, circleRadius) {
+        var dx = lineEnd.x - lineStart.x;
+        var dy = lineEnd.y - lineStart.y;
+        var fx = lineStart.x - circleCenter.x;
+        var fy = lineStart.y - circleCenter.y;
+
+        var a = dx * dx + dy * dy;
+        var b = 2 * (fx * dx + fy * dy);
+        var c = fx * fx + fy * fy - circleRadius * circleRadius;
+
+        var discriminant = b * b - 4 * a * c;
+        
+        if (discriminant < 0) {
+          return false;
+        }
+
+        discriminant = Math.sqrt(discriminant);
+        var t1 = (-b - discriminant) / (2 * a);
+        var t2 = (-b + discriminant) / (2 * a);
+
+        return (t1 >= 0 && t1 <= 1) || (t2 >= 0 && t2 <= 1);
+      }
+
+      var FRUIT_CONFIGS = {
+        apple: { type: 'apple', radius: 35, color: '#e74c3c', gradientColors: ['#e74c3c', '#c0392b'], innerColor: '#f1c40f' },
+        banana: { type: 'banana', radius: 30, color: '#f1c40f', gradientColors: ['#f1c40f', '#f39c12'], innerColor: '#fff8dc' },
+        watermelon: { type: 'watermelon', radius: 50, color: '#27ae60', gradientColors: ['#27ae60', '#1e8449'], innerColor: '#e74c3c' },
+        orange: { type: 'orange', radius: 32, color: '#e67e22', gradientColors: ['#e67e22', '#d35400'], innerColor: '#f39c12' },
+        lemon: { type: 'lemon', radius: 28, color: '#f4d03f', gradientColors: ['#f4d03f', '#d4ac0d'], innerColor: '#fef9e7' },
+        peach: { type: 'peach', radius: 33, color: '#fd79a8', gradientColors: ['#fd79a8', '#e84393'], innerColor: '#ffeaa7' }
+      };
+
+      var FRUIT_TYPES = ['apple', 'banana', 'watermelon', 'orange', 'lemon', 'peach'];
+
+      function getRandomFruitType() {
+        return FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)];
+      }
+
+      var BOMB_CONFIG = {
+        radius: 35,
+        color: '#2c3e50',
+        gradientColors: ['#34495e', '#2c3e50'],
+        fuseColor: '#e67e22'
+      };
+
+      var THEMES = {
+        bright: {
+          background: ['#667eea', '#764ba2'],
+          trailColor: 'rgba(255, 255, 255, 0.9)',
+          trailGlow: 'rgba(255, 255, 255, 0.5)',
+          uiText: '#ffffff',
+          buttonPrimary: ['#f093fb', '#f5576c'],
+          buttonSecondary: '#333333'
+        },
+        dark: {
+          background: ['#0f0c29', '#302b63', '#24243e'],
+          trailColor: 'rgba(0, 255, 255, 0.9)',
+          trailGlow: 'rgba(0, 255, 255, 0.5)',
+          uiText: '#ffffff',
+          buttonPrimary: ['#4facfe', '#00f2fe'],
+          buttonSecondary: '#333333'
+        }
+      };
+
+      var DEFAULT_CONFIG = {
+        bombEndsGame: true,
+        theme: 'bright',
+        gameDuration: 60,
+        baseScore: 10,
+        comboBonus: 5,
+        bombPenalty: 20,
+        gravity: 800,
+        spawnInterval: 1500,
+        minFruitsPerSpawn: 1,
+        maxFruitsPerSpawn: 3,
+        bombSpawnChance: 0.15
+      };
+
+      function TrailSystem() {
+        this.points = [];
+        this.maxLength = 30;
+        this.maxAge = 200;
+      }
+
+      TrailSystem.prototype.addPoint = function(position) {
+        var point = {
+          position: { x: position.x, y: position.y },
+          timestamp: now()
+        };
+        this.points.push(point);
+        if (this.points.length > this.maxLength) {
+          this.points.shift();
+        }
+      };
+
+      TrailSystem.prototype.update = function() {
+        var currentTime = now();
+        var self = this;
+        this.points = this.points.filter(function(point) {
+          return currentTime - point.timestamp < self.maxAge;
+        });
+      };
+
+      TrailSystem.prototype.draw = function(ctx) {
+        if (this.points.length < 2) return;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        var currentTime = now();
+
+        for (var i = 1; i < this.points.length; i++) {
+          var prevPoint = this.points[i - 1];
+          var currentPoint = this.points[i];
+
+          var age = currentTime - currentPoint.timestamp;
+          var alpha = Math.max(0, 1 - age / this.maxAge);
+          var width = 4 + alpha * 8;
+
+          var gradient = ctx.createLinearGradient(
+            prevPoint.position.x,
+            prevPoint.position.y,
+            currentPoint.position.x,
+            currentPoint.position.y
+          );
+
+          var prevAge = currentTime - prevPoint.timestamp;
+          var prevAlpha = Math.max(0, 1 - prevAge / this.maxAge);
+
+          gradient.addColorStop(0, 'rgba(255, 255, 255, ' + (prevAlpha * 0.9) + ')');
+          gradient.addColorStop(1, 'rgba(255, 255, 255, ' + (alpha * 0.9) + ')');
+
+          ctx.strokeStyle = gradient;
+          ctx.lineWidth = width;
+
+          ctx.beginPath();
+          ctx.moveTo(prevPoint.position.x, prevPoint.position.y);
+          ctx.lineTo(currentPoint.position.x, currentPoint.position.y);
+          ctx.stroke();
+
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        ctx.restore();
+      };
+
+      TrailSystem.prototype.getSegments = function() {
+        var segments = [];
+        for (var i = 1; i < this.points.length; i++) {
+          segments.push({
+            start: this.points[i - 1].position,
+            end: this.points[i].position
+          });
+        }
+        return segments;
+      };
+
+      TrailSystem.prototype.clear = function() {
+        this.points = [];
+      };
+
+      var ParticleId = 0;
+
+      function Particle(position, velocity, radius, color, maxLife) {
+        this.id = ParticleId++;
+        this.position = { x: position.x, y: position.y };
+        this.velocity = { x: velocity.x, y: velocity.y };
+        this.radius = radius;
+        this.color = color;
+        this.maxLife = maxLife;
+        this.life = maxLife;
+        this.isActive = true;
+      }
+
+      Particle.prototype.update = function(deltaTime) {
+        if (!this.isActive) return;
+
+        this.life -= deltaTime * 1000;
+        
+        if (this.life <= 0) {
+          this.isActive = false;
+          return;
+        }
+
+        this.position.x += this.velocity.x * deltaTime;
+        this.position.y += this.velocity.y * deltaTime;
+
+        this.velocity.y += 400 * deltaTime;
+      };
+
+      Particle.prototype.draw = function(ctx) {
+        if (!this.isActive) return;
+
+        var alpha = Math.max(0, this.life / this.maxLife);
+        var currentRadius = this.radius * alpha;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = this.color;
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 10;
+
+        ctx.beginPath();
+        ctx.arc(this.position.x, this.position.y, currentRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      };
+
+      function ParticleSystem() {
+        this.particles = [];
+        this.maxParticles = 500;
+      }
+
+      ParticleSystem.prototype.emit = function(position, color, count, speedMin, speedMax, lifeMin, lifeMax) {
+        count = count || 15;
+        speedMin = speedMin || 100;
+        speedMax = speedMax || 400;
+        lifeMin = lifeMin || 0.3;
+        lifeMax = lifeMax || 0.8;
+
+        for (var i = 0; i < count; i++) {
+          if (this.particles.length >= this.maxParticles) break;
+
+          var angle = randomRange(0, Math.PI * 2);
+          var speed = randomRange(speedMin, speedMax);
+          var velocity = {
+            x: Math.cos(angle) * speed,
+            y: Math.sin(angle) * speed
+          };
+
+          var particle = new Particle(
+            position,
+            velocity,
+            randomRange(3, 8),
+            color,
+            randomRange(lifeMin, lifeMax)
+          );
+
+          this.particles.push(particle);
+        }
+      };
+
+      ParticleSystem.prototype.emitSliceEffect = function(position, color, velocity) {
+        this.emit(position, color, 20, 50, 300, 0.4, 0.7);
+        
+        for (var i = 0; i < 10; i++) {
+          if (this.particles.length >= this.maxParticles) break;
+
+          var angle = randomRange(0, Math.PI * 2);
+          var speed = randomRange(200, 500);
+          var particleVelocity = {
+            x: velocity.x * 0.3 + Math.cos(angle) * speed,
+            y: velocity.y * 0.3 + Math.sin(angle) * speed
+          };
+
+          var particle = new Particle(
+            position,
+            particleVelocity,
+            randomRange(2, 5),
+            '#ffffff',
+            randomRange(0.2, 0.5)
+          );
+
+          this.particles.push(particle);
+        }
+      };
+
+      ParticleSystem.prototype.emitBombExplosion = function(position) {
+        var colors = ['#e74c3c', '#f39c12', '#e67e22', '#2c3e50'];
+        
+        for (var c = 0; c < colors.length; c++) {
+          this.emit(position, colors[c], 15, 200, 600, 0.5, 1.0);
+        }
+
+        for (var i = 0; i < 30; i++) {
+          if (this.particles.length >= this.maxParticles) break;
+
+          var angle = randomRange(0, Math.PI * 2);
+          var speed = randomRange(300, 800);
+          var velocity = {
+            x: Math.cos(angle) * speed,
+            y: Math.sin(angle) * speed
+          };
+
+          var particle = new Particle(
+            position,
+            velocity,
+            randomRange(1, 4),
+            '#ffff00',
+            randomRange(0.3, 0.6)
+          );
+
+          this.particles.push(particle);
+        }
+      };
+
+      ParticleSystem.prototype.update = function(deltaTime) {
+        for (var i = 0; i < this.particles.length; i++) {
+          this.particles[i].update(deltaTime);
+        }
+        this.particles = this.particles.filter(function(p) { return p.isActive; });
+      };
+
+      ParticleSystem.prototype.draw = function(ctx) {
+        for (var i = 0; i < this.particles.length; i++) {
+          this.particles[i].draw(ctx);
+        }
+      };
+
+      ParticleSystem.prototype.clear = function() {
+        this.particles = [];
+      };
+
+      var FruitId = 0;
+
+      function Fruit(position, velocity, fruitType) {
+        this.id = FruitId++;
+        this.position = { x: position.x, y: position.y };
+        this.velocity = { x: velocity.x, y: velocity.y };
+        this.type = 'fruit';
+        this.isActive = true;
+        this.isSliced = false;
+        this.rotation = randomRange(0, Math.PI * 2);
+        this.rotationSpeed = randomRange(-3, 3);
+
+        this.fruitType = fruitType || getRandomFruitType();
+        var config = FRUIT_CONFIGS[this.fruitType];
+        this.radius = config.radius;
+        this.color = config.color;
+        this.gradientColors = config.gradientColors.slice();
+        this.innerColor = config.innerColor;
+      }
+
+      Fruit.prototype.update = function(deltaTime) {
+        if (!this.isActive) return;
+
+        this.velocity.y += 800 * deltaTime;
+
+        this.position.x += this.velocity.x * deltaTime;
+        this.position.y += this.velocity.y * deltaTime;
+
+        this.rotation += this.rotationSpeed * deltaTime;
+      };
+
+      Fruit.prototype.draw = function(ctx) {
+        if (!this.isActive) return;
+
+        ctx.save();
+        ctx.translate(this.position.x, this.position.y);
+        ctx.rotate(this.rotation);
+
+        var gradient = ctx.createRadialGradient(
+          -this.radius * 0.3,
+          -this.radius * 0.3,
+          0,
+          0,
+          0,
+          this.radius
+        );
+
+        gradient.addColorStop(0, this.gradientColors[0]);
+        gradient.addColorStop(1, this.gradientColors[1]);
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.beginPath();
+        ctx.arc(
+          -this.radius * 0.25,
+          -this.radius * 0.25,
+          this.radius * 0.4,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      };
+
+      Fruit.prototype.slice = function() {
+        this.isSliced = true;
+        this.isActive = false;
+      };
+
+      var BombId = 0;
+
+      function Bomb(position, velocity) {
+        this.id = BombId++;
+        this.position = { x: position.x, y: position.y };
+        this.velocity = { x: velocity.x, y: velocity.y };
+        this.type = 'bomb';
+        this.isActive = true;
+        this.isSliced = false;
+        this.rotation = 0;
+        this.rotationSpeed = randomRange(-2, 2);
+        this.radius = BOMB_CONFIG.radius;
+        this.color = BOMB_CONFIG.color;
+        this.gradientColors = BOMB_CONFIG.gradientColors.slice();
+        this.fuseTime = 0;
+      }
+
+      Bomb.prototype.update = function(deltaTime) {
+        if (!this.isActive) return;
+
+        this.velocity.y += 800 * deltaTime;
+
+        this.position.x += this.velocity.x * deltaTime;
+        this.position.y += this.velocity.y * deltaTime;
+
+        this.rotation += this.rotationSpeed * deltaTime;
+        this.fuseTime += deltaTime;
+      };
+
+      Bomb.prototype.draw = function(ctx) {
+        if (!this.isActive) return;
+
+        ctx.save();
+        ctx.translate(this.position.x, this.position.y);
+        ctx.rotate(this.rotation);
+
+        var gradient = ctx.createRadialGradient(
+          -this.radius * 0.3,
+          -this.radius * 0.3,
+          0,
+          0,
+          0,
+          this.radius
+        );
+
+        gradient.addColorStop(0, this.gradientColors[0]);
+        gradient.addColorStop(1, this.gradientColors[1]);
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = BOMB_CONFIG.fuseColor;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -this.radius);
+        ctx.quadraticCurveTo(
+          this.radius * 0.3,
+          -this.radius - this.radius * 0.5,
+          0,
+          -this.radius - this.radius * 0.4
+        );
+        ctx.stroke();
+
+        var sparkAlpha = (Math.sin(this.fuseTime * 20) + 1) / 2;
+        ctx.fillStyle = 'rgba(255, 200, 0, ' + (0.5 + sparkAlpha * 0.5) + ')';
+        ctx.beginPath();
+        ctx.arc(0, -this.radius - this.radius * 0.4, 5 + sparkAlpha * 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255, 100, 0, ' + (0.3 + sparkAlpha * 0.4) + ')';
+        ctx.beginPath();
+        ctx.arc(0, -this.radius - this.radius * 0.4, 10 + sparkAlpha * 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = 'bold 20px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💣', 0, 2);
+
+        ctx.restore();
+      };
+
+      Bomb.prototype.slice = function() {
+        this.isSliced = true;
+        this.isActive = false;
+      };
+
+      function GameObjectManager(canvasWidth, canvasHeight) {
+        this.fruits = [];
+        this.bombs = [];
+        this.canvasWidth = canvasWidth;
+        this.canvasHeight = canvasHeight;
+      }
+
+      GameObjectManager.prototype.spawnFruit = function() {
+        var x = randomRange(this.canvasWidth * 0.2, this.canvasWidth * 0.8);
+        var y = this.canvasHeight + 50;
+
+        var angle = randomRange(Math.PI * 0.3, Math.PI * 0.7);
+        var speed = randomRange(500, 800);
+
+        var velocity = {
+          x: Math.cos(angle) * speed * (x < this.canvasWidth / 2 ? 1 : -1),
+          y: -speed
+        };
+
+        var fruit = new Fruit({ x: x, y: y }, velocity);
+        this.fruits.push(fruit);
+        return fruit;
+      };
+
+      GameObjectManager.prototype.spawnBomb = function() {
+        var x = randomRange(this.canvasWidth * 0.2, this.canvasWidth * 0.8);
+        var y = this.canvasHeight + 50;
+
+        var angle = randomRange(Math.PI * 0.3, Math.PI * 0.7);
+        var speed = randomRange(400, 650);
+
+        var velocity = {
+          x: Math.cos(angle) * speed * (x < this.canvasWidth / 2 ? 1 : -1),
+          y: -speed
+        };
+
+        var bomb = new Bomb({ x: x, y: y }, velocity);
+        this.bombs.push(bomb);
+        return bomb;
+      };
+
+      GameObjectManager.prototype.update = function(deltaTime) {
+        for (var i = 0; i < this.fruits.length; i++) {
+          this.fruits[i].update(deltaTime);
+        }
+
+        for (var i = 0; i < this.bombs.length; i++) {
+          this.bombs[i].update(deltaTime);
+        }
+
+        var self = this;
+        this.fruits = this.fruits.filter(function(fruit) {
+          return fruit.isActive && fruit.position.y < self.canvasHeight + 100;
+        });
+
+        this.bombs = this.bombs.filter(function(bomb) {
+          return bomb.isActive && bomb.position.y < self.canvasHeight + 100;
+        });
+      };
+
+      GameObjectManager.prototype.draw = function(ctx) {
+        for (var i = 0; i < this.fruits.length; i++) {
+          this.fruits[i].draw(ctx);
+        }
+
+        for (var i = 0; i < this.bombs.length; i++) {
+          this.bombs[i].draw(ctx);
+        }
+      };
+
+      GameObjectManager.prototype.getActiveObjects = function() {
+        var objects = [];
+        for (var i = 0; i < this.fruits.length; i++) {
+          if (this.fruits[i].isActive) objects.push(this.fruits[i]);
+        }
+        for (var i = 0; i < this.bombs.length; i++) {
+          if (this.bombs[i].isActive) objects.push(this.bombs[i]);
+        }
+        return objects;
+      };
+
+      GameObjectManager.prototype.clear = function() {
+        this.fruits = [];
+        this.bombs = [];
+      };
+
+      function ScoreSystem(config) {
+        this.config = config;
+        this.HIGH_SCORE_KEY = 'fruit_ninja_high_score';
+        this.reset();
+      }
+
+      ScoreSystem.prototype.loadHighScore = function() {
+        try {
+          var saved = localStorage.getItem(this.HIGH_SCORE_KEY);
+          return saved ? parseInt(saved, 10) : 0;
+        } catch (e) {
+          debugLog('Warning: Could not load high score: ' + e.message);
+          return 0;
+        }
+      };
+
+      ScoreSystem.prototype.saveHighScore = function() {
+        try {
+          localStorage.setItem(this.HIGH_SCORE_KEY, this.highScore.toString());
+          debugLog('High score saved: ' + this.highScore);
+        } catch (e) {
+          debugLog('Warning: Could not save high score: ' + e.message);
+        }
+      };
+
+      ScoreSystem.prototype.addScore = function() {
+        var comboMultiplier = Math.floor(this.combo / 5);
+        var bonusScore = comboMultiplier * this.config.comboBonus;
+        var totalScore = this.config.baseScore + bonusScore;
+
+        this.score += totalScore;
+        this.combo++;
+
+        if (this.combo > this.maxCombo) {
+          this.maxCombo = this.combo;
+        }
+
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          this.saveHighScore();
+        }
+
+        debugLog('Score added: ' + totalScore + ', combo: ' + this.combo);
+        return totalScore;
+      };
+
+      ScoreSystem.prototype.resetCombo = function() {
+        this.combo = 0;
+      };
+
+      ScoreSystem.prototype.hitBomb = function() {
+        if (this.config.bombEndsGame) {
+          return;
+        }
+        this.score = Math.max(0, this.score - this.config.bombPenalty);
+        this.resetCombo();
+        debugLog('Bomb hit! Score penalty applied');
+      };
+
+      ScoreSystem.prototype.updateTime = function(deltaTime) {
+        this.timeRemaining -= deltaTime;
+        
+        if (this.timeRemaining <= 0) {
+          this.timeRemaining = 0;
+          return true;
+        }
+        
+        return false;
+      };
+
+      ScoreSystem.prototype.getStats = function() {
+        return {
+          score: this.score,
+          highScore: this.highScore,
+          combo: this.combo,
+          maxCombo: this.maxCombo,
+          timeRemaining: this.timeRemaining
+        };
+      };
+
+      ScoreSystem.prototype.reset = function() {
+        this.score = 0;
+        this.highScore = this.loadHighScore();
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.timeRemaining = this.config.gameDuration;
+        debugLog('Score system reset. High score: ' + this.highScore);
+      };
+
+      ScoreSystem.prototype.updateConfig = function(config) {
+        this.config = config;
+      };
+
+      ScoreSystem.prototype.shouldShowComboBonus = function() {
+        return this.combo > 0 && this.combo % 5 === 0;
+      };
+
+      ScoreSystem.prototype.getComboBonusAmount = function() {
+        var comboMultiplier = Math.floor(this.combo / 5);
+        return comboMultiplier * this.config.comboBonus;
+      };
+
+      function CollisionDetector(canvasWidth, canvasHeight) {
+        this.canvasWidth = canvasWidth;
+        this.canvasHeight = canvasHeight;
+      }
+
+      CollisionDetector.prototype.findIntersectionPoint = function(lineStart, lineEnd, circleCenter, circleRadius) {
+        var dx = lineEnd.x - lineStart.x;
+        var dy = lineEnd.y - lineStart.y;
+        var fx = lineStart.x - circleCenter.x;
+        var fy = lineStart.y - circleCenter.y;
+
+        var a = dx * dx + dy * dy;
+        var b = 2 * (fx * dx + fy * dy);
+        var c = fx * fx + fy * fy - circleRadius * circleRadius;
+
+        var discriminant = Math.sqrt(b * b - 4 * a * c);
+        var t1 = (-b - discriminant) / (2 * a);
+
+        var t = Math.max(0, Math.min(1, t1));
+
+        return {
+          x: lineStart.x + dx * t,
+          y: lineStart.y + dy * t
+        };
+      };
+
+      CollisionDetector.prototype.checkTrailCollision = function(trail, objects) {
+        var results = [];
+        var segments = trail.getSegments();
+
+        if (segments.length < 1) return results;
+
+        var hitObjects = {};
+
+        for (var s = 0; s < segments.length; s++) {
+          var segment = segments[s];
+          for (var o = 0; o < objects.length; o++) {
+            var obj = objects[o];
+            if (!obj.isActive || obj.isSliced || hitObjects[obj.id]) continue;
+
+            var collisionRadius = obj.radius * 0.8;
+
+            if (lineCircleIntersection(
+              segment.start,
+              segment.end,
+              obj.position,
+              collisionRadius
+            )) {
+              var intersectionPoint = this.findIntersectionPoint(
+                segment.start,
+                segment.end,
+                obj.position,
+                collisionRadius
+              );
+
+              results.push({
+                object: obj,
+                intersectionPoint: intersectionPoint
+              });
+
+              hitObjects[obj.id] = true;
+              debugLog('Collision detected with ' + obj.type + ' at (' + 
+                        intersectionPoint.x.toFixed(0) + ', ' + 
+                        intersectionPoint.y.toFixed(0) + ')');
+            }
+          }
+        }
+
+        return results;
+      };
+
+      function UIManager() {
+        this.theme = 'bright';
+        this.themeColors = THEMES[this.theme];
+
+        this.scorePanel = document.getElementById('scorePanel');
+        this.timerPanel = document.getElementById('timerPanel');
+        this.comboPanel = document.getElementById('comboPanel');
+        this.highScorePanel = document.getElementById('highScorePanel');
+
+        this.startScreen = document.getElementById('startScreen');
+        this.gameOverScreen = document.getElementById('gameOverScreen');
+        this.finalScore = document.getElementById('finalScore');
+
+        this.startBtn = document.getElementById('startBtn');
+        this.restartBtn = document.getElementById('restartBtn');
+
+        this.bombEndGameCheckbox = document.getElementById('bombEndGame');
+        this.bombEndGameCheckbox2 = document.getElementById('bombEndGame2');
+
+        this.comboPopupTimer = null;
+        this.comboPopupElement = null;
+
+        debugLog('UIManager initialized');
+        debugLog('Elements found: startBtn=' + !!this.startBtn + 
+                  ', restartBtn=' + !!this.restartBtn +
+                  ', startScreen=' + !!this.startScreen +
+                  ', gameOverScreen=' + !!this.gameOverScreen);
+      }
+
+      UIManager.prototype.setTheme = function(theme) {
+        this.theme = theme;
+        this.themeColors = THEMES[theme];
+
+        var startScreen = document.getElementById('startScreen');
+        var gameOverScreen = document.getElementById('gameOverScreen');
+
+        if (startScreen) {
+          startScreen.classList.remove('bright-theme', 'dark-theme');
+          startScreen.classList.add(theme + '-theme');
+        }
+
+        if (gameOverScreen) {
+          gameOverScreen.classList.remove('bright-theme', 'dark-theme');
+          gameOverScreen.classList.add(theme + '-theme');
+        }
+
+        var themeButtons = document.querySelectorAll('.theme-btn');
+        for (var i = 0; i < themeButtons.length; i++) {
+          var btn = themeButtons[i];
+          btn.classList.remove('active');
+          if (btn.getAttribute('data-theme') === theme) {
+            btn.classList.add('active');
+          }
+        }
+
+        debugLog('Theme set to: ' + theme);
+      };
+
+      UIManager.prototype.getTheme = function() {
+        return this.theme;
+      };
+
+      UIManager.prototype.updateStats = function(stats) {
+        if (this.scorePanel) {
+          this.scorePanel.textContent = '分数: ' + stats.score;
+        }
+
+        if (this.timerPanel) {
+          var timeDisplay = Math.ceil(stats.timeRemaining);
+          this.timerPanel.textContent = '时间: ' + timeDisplay + 's';
+          
+          if (timeDisplay <= 10) {
+            this.timerPanel.style.color = '#e74c3c';
+          } else {
+            this.timerPanel.style.color = this.themeColors.uiText;
+          }
+        }
+
+        if (this.comboPanel) {
+          this.comboPanel.textContent = '连击: ' + stats.combo;
+          
+          if (stats.combo >= 5) {
+            this.comboPanel.style.color = '#f39c12';
+            this.comboPanel.style.fontSize = '24px';
+          } else {
+            this.comboPanel.style.color = this.themeColors.uiText;
+            this.comboPanel.style.fontSize = '20px';
+          }
+        }
+
+        if (this.highScorePanel) {
+          this.highScorePanel.textContent = '最高分: ' + stats.highScore;
+        }
+      };
+
+      UIManager.prototype.showComboBonus = function(bonus, combo) {
+        var self = this;
+        if (this.comboPopupTimer) {
+          clearTimeout(this.comboPopupTimer);
+          if (this.comboPopupElement) {
+            this.comboPopupElement.remove();
+          }
+        }
+
+        var popup = document.createElement('div');
+        popup.style.cssText = 'position: absolute; top: 50%; left: 50%; ' +
+          'transform: translate(-50%, -50%); font-size: 48px; font-weight: bold; ' +
+          'color: #f39c12; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); ' +
+          'animation: comboPopup 1s ease-out forwards; pointer-events: none; z-index: 1000;';
+        popup.textContent = '连击 x' + combo + '! +' + bonus;
+
+        var style = document.createElement('style');
+        style.textContent = '@keyframes comboPopup {' +
+          '0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }' +
+          '20% { transform: translate(-50%, -50%) scale(1.2); }' +
+          '100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }' +
+        '}';
+
+        document.head.appendChild(style);
+        var uiOverlay = document.getElementById('uiOverlay');
+        if (uiOverlay) uiOverlay.appendChild(popup);
+
+        this.comboPopupElement = popup;
+        this.comboPopupTimer = window.setTimeout(function() {
+          popup.remove();
+          style.remove();
+          self.comboPopupTimer = null;
+          self.comboPopupElement = null;
+        }, 1000);
+      };
+
+      UIManager.prototype.showStartScreen = function() {
+        if (this.startScreen) {
+          this.startScreen.style.display = 'flex';
+        }
+        if (this.gameOverScreen) {
+          this.gameOverScreen.style.display = 'none';
+        }
+        debugLog('Showing start screen');
+      };
+
+      UIManager.prototype.showGameOverScreen = function(finalScore, highScore, maxCombo) {
+        if (this.startScreen) {
+          this.startScreen.style.display = 'none';
+        }
+        if (this.gameOverScreen) {
+          this.gameOverScreen.style.display = 'flex';
+        }
+        if (this.finalScore) {
+          this.finalScore.innerHTML = '最终分数: ' + finalScore + '<br>' +
+            '最高连击: ' + maxCombo + '<br>' +
+            '最高分: ' + highScore;
+        }
+        debugLog('Showing game over screen. Final score: ' + finalScore);
+      };
+
+      UIManager.prototype.hideAllScreens = function() {
+        if (this.startScreen) {
+          this.startScreen.style.display = 'none';
+        }
+        if (this.gameOverScreen) {
+          this.gameOverScreen.style.display = 'none';
+        }
+        debugLog('Hiding all screens');
+      };
+
+      UIManager.prototype.getBombEndGame = function() {
+        if (this.bombEndGameCheckbox && this.bombEndGameCheckbox.offsetParent !== null) {
+          return this.bombEndGameCheckbox.checked;
+        }
+        if (this.bombEndGameCheckbox2 && this.bombEndGameCheckbox2.offsetParent !== null) {
+          return this.bombEndGameCheckbox2.checked;
+        }
+        return true;
+      };
+
+      UIManager.prototype.setStartCallback = function(callback) {
+        if (this.startBtn) {
+          var self = this;
+          this.startBtn.addEventListener('click', function(e) {
+            debugLog('Start button clicked!');
+            e.preventDefault();
+            e.stopPropagation();
+            callback();
+          });
+          debugLog('Start callback set successfully');
+        } else {
+          debugLog('ERROR: Start button not found!');
+        }
+      };
+
+      UIManager.prototype.setRestartCallback = function(callback) {
+        if (this.restartBtn) {
+          var self = this;
+          this.restartBtn.addEventListener('click', function(e) {
+            debugLog('Restart button clicked!');
+            e.preventDefault();
+            e.stopPropagation();
+            callback();
+          });
+          debugLog('Restart callback set successfully');
+        } else {
+          debugLog('ERROR: Restart button not found!');
+        }
+      };
+
+      UIManager.prototype.setupThemeButtons = function() {
+        var themeButtons = document.querySelectorAll('.theme-btn');
+        var self = this;
+        
+        debugLog('Found ' + themeButtons.length + ' theme buttons');
+        
+        for (var i = 0; i < themeButtons.length; i++) {
+          (function(btn) {
+            btn.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var theme = btn.getAttribute('data-theme');
+              debugLog('Theme button clicked: ' + theme);
+              self.setTheme(theme);
+            });
+          })(themeButtons[i]);
+        }
+      };
+
+      UIManager.prototype.drawBackground = function(ctx, width, height) {
+        var gradient = ctx.createLinearGradient(0, 0, width, height);
+        
+        for (var i = 0; i < this.themeColors.background.length; i++) {
+          var stop = i / (this.themeColors.background.length - 1);
+          gradient.addColorStop(stop, this.themeColors.background[i]);
+        }
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+      };
+
+      function GameEngine(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+
+        if (!this.ctx) {
+          debugLog('ERROR: Could not get canvas context!');
+          return;
+        }
+
+        this.resize();
+        var self = this;
+        window.addEventListener('resize', function() { self.resize(); });
+
+        this.width = canvas.width;
+        this.height = canvas.height;
+
+        this.gameState = 'start';
+        this.config = {
+          bombEndsGame: true,
+          theme: 'bright',
+          gameDuration: 60,
+          baseScore: 10,
+          comboBonus: 5,
+          bombPenalty: 20,
+          gravity: 800,
+          spawnInterval: 1500,
+          minFruitsPerSpawn: 1,
+          maxFruitsPerSpawn: 3,
+          bombSpawnChance: 0.15
+        };
+
+        this.objectManager = new GameObjectManager(this.width, this.height);
+        this.trailSystem = new TrailSystem();
+        this.particleSystem = new ParticleSystem();
+        this.scoreSystem = new ScoreSystem(this.config);
+        this.collisionDetector = new CollisionDetector(this.width, this.height);
+        this.uiManager = new UIManager();
+
+        this.lastTime = 0;
+        this.lastSpawnTime = 0;
+        this.animationFrameId = null;
+
+        this.isMouseDown = false;
+        this.lastMousePosition = { x: 0, y: 0 };
+
+        this.comboTimeout = null;
+        this.COMBO_TIMEOUT_MS = 1500;
+
+        this.setupEventListeners();
+        this.setupCallbacks();
+
+        this.uiManager.setupThemeButtons();
+
+        this.uiManager.showStartScreen();
+
+        debugLog('GameEngine initialized successfully');
+        debugLog('Canvas size: ' + this.width + 'x' + this.height);
+      }
+
+      GameEngine.prototype.resize = function() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
+        
+        if (this.objectManager) {
+          this.objectManager.canvasWidth = this.width;
+          this.objectManager.canvasHeight = this.height;
+        }
+        
+        if (this.collisionDetector) {
+          this.collisionDetector.canvasWidth = this.width;
+          this.collisionDetector.canvasHeight = this.height;
+        }
+      };
+
+      GameEngine.prototype.setupEventListeners = function() {
+        var self = this;
+
+        this.canvas.addEventListener('mousedown', function(e) { self.onMouseDown(e); });
+        this.canvas.addEventListener('mousemove', function(e) { self.onMouseMove(e); });
+        this.canvas.addEventListener('mouseup', function() { self.onMouseUp(); });
+        this.canvas.addEventListener('mouseleave', function() { self.onMouseUp(); });
+
+        this.canvas.addEventListener('touchstart', function(e) { self.onTouchStart(e); });
+        this.canvas.addEventListener('touchmove', function(e) { self.onTouchMove(e); });
+        this.canvas.addEventListener('touchend', function() { self.onMouseUp(); });
+
+        debugLog('Event listeners setup complete');
+      };
+
+      GameEngine.prototype.setupCallbacks = function() {
+        var self = this;
+        this.uiManager.setStartCallback(function() { self.startGame(); });
+        this.uiManager.setRestartCallback(function() { self.startGame(); });
+      };
+
+      GameEngine.prototype.onMouseDown = function(e) {
+        if (this.gameState !== 'playing') return;
+        
+        this.isMouseDown = true;
+        var pos = this.getMousePosition(e);
+        this.lastMousePosition = pos;
+        this.trailSystem.addPoint(pos);
+      };
+
+      GameEngine.prototype.onMouseMove = function(e) {
+        if (this.gameState !== 'playing') return;
+        
+        var pos = this.getMousePosition(e);
+
+        if (this.isMouseDown) {
+          this.trailSystem.addPoint(pos);
+          this.checkCollisions();
+        }
+
+        this.lastMousePosition = pos;
+      };
+
+      GameEngine.prototype.onMouseUp = function() {
+        if (this.gameState !== 'playing') return;
+        
+        this.isMouseDown = false;
+        this.trailSystem.clear();
+      };
+
+      GameEngine.prototype.onTouchStart = function(e) {
+        e.preventDefault();
+        if (this.gameState !== 'playing') return;
+
+        var touch = e.touches[0];
+        var pos = this.getTouchPosition(touch);
+        
+        this.isMouseDown = true;
+        this.lastMousePosition = pos;
+        this.trailSystem.addPoint(pos);
+      };
+
+      GameEngine.prototype.onTouchMove = function(e) {
+        e.preventDefault();
+        if (this.gameState !== 'playing') return;
+
+        var touch = e.touches[0];
+        var pos = this.getTouchPosition(touch);
+
+        if (this.isMouseDown) {
+          this.trailSystem.addPoint(pos);
+          this.checkCollisions();
+        }
+
+        this.lastMousePosition = pos;
+      };
+
+      GameEngine.prototype.getMousePosition = function(e) {
+        var rect = this.canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      };
+
+      GameEngine.prototype.getTouchPosition = function(touch) {
+        var rect = this.canvas.getBoundingClientRect();
+        return {
+          x: touch.clientX - rect.left,
+          y: touch.clientY - rect.top
+        };
+      };
+
+      GameEngine.prototype.checkCollisions = function() {
+        var objects = this.objectManager.getActiveObjects();
+        var collisions = this.collisionDetector.checkTrailCollision(this.trailSystem, objects);
+
+        if (collisions.length === 0) return;
+
+        for (var i = 0; i < collisions.length; i++) {
+          this.handleCollision(collisions[i]);
+        }
+      };
+
+      GameEngine.prototype.handleCollision = function(collision) {
+        var object = collision.object;
+        var intersectionPoint = collision.intersectionPoint;
+
+        if (object.type === 'fruit') {
+          this.handleFruitSlice(object, intersectionPoint);
+        } else if (object.type === 'bomb') {
+          this.handleBombHit(object, intersectionPoint);
+        }
+      };
+
+      GameEngine.prototype.handleFruitSlice = function(object, intersectionPoint) {
+        object.slice();
+
+        this.particleSystem.emitSliceEffect(
+          intersectionPoint,
+          object.color,
+          object.velocity
+        );
+
+        var scoreAdded = this.scoreSystem.addScore();
+
+        this.resetComboTimer();
+
+        if (this.scoreSystem.shouldShowComboBonus()) {
+          var bonus = this.scoreSystem.getComboBonusAmount();
+          var combo = this.scoreSystem.getCombo();
+          this.uiManager.showComboBonus(bonus, combo);
+        }
+      };
+
+      GameEngine.prototype.handleBombHit = function(object, intersectionPoint) {
+        object.slice();
+
+        this.particleSystem.emitBombExplosion(intersectionPoint);
+
+        if (this.config.bombEndsGame) {
+          this.endGame();
+        } else {
+          this.scoreSystem.hitBomb();
+        }
+      };
+
+      GameEngine.prototype.resetComboTimer = function() {
+        var self = this;
+        if (this.comboTimeout) {
+          clearTimeout(this.comboTimeout);
+        }
+
+        this.comboTimeout = window.setTimeout(function() {
+          self.scoreSystem.resetCombo();
+        }, this.COMBO_TIMEOUT_MS);
+      };
+
+      GameEngine.prototype.spawnObjects = function() {
+        var currentTime = now();
+
+        if (currentTime - this.lastSpawnTime >= this.config.spawnInterval) {
+          this.lastSpawnTime = currentTime;
+
+          var fruitCount = randomInt(
+            this.config.minFruitsPerSpawn,
+            this.config.maxFruitsPerSpawn
+          );
+
+          var self = this;
+          for (var i = 0; i < fruitCount; i++) {
+            (function(index) {
+              setTimeout(function() {
+                if (self.gameState === 'playing') {
+                  self.objectManager.spawnFruit();
+                }
+              }, index * randomRange(100, 300));
+            })(i);
+          }
+
+          if (Math.random() < this.config.bombSpawnChance) {
+            setTimeout(function() {
+              if (self.gameState === 'playing') {
+                self.objectManager.spawnBomb();
+              }
+            }, randomRange(200, 500));
+          }
+        }
+      };
+
+      GameEngine.prototype.gameLoop = function(timestamp) {
+        if (this.gameState !== 'playing') return;
+
+        var deltaTime = (timestamp - this.lastTime) / 1000;
+        this.lastTime = timestamp;
+
+        var timeUp = this.scoreSystem.updateTime(deltaTime);
+        if (timeUp) {
+          this.endGame();
+          return;
+        }
+
+        this.spawnObjects();
+
+        this.objectManager.update(deltaTime);
+        this.trailSystem.update();
+        this.particleSystem.update(deltaTime);
+
+        this.uiManager.updateStats(this.scoreSystem.getStats());
+
+        this.render();
+
+        var self = this;
+        this.animationFrameId = requestAnimationFrame(function(t) { self.gameLoop(t); });
+      };
+
+      GameEngine.prototype.render = function() {
+        this.uiManager.drawBackground(this.ctx, this.width, this.height);
+
+        this.objectManager.draw(this.ctx);
+        this.particleSystem.draw(this.ctx);
+        this.trailSystem.draw(this.ctx);
+      };
+
+      GameEngine.prototype.startGame = function() {
+        debugLog('startGame() called');
+        
+        this.config.bombEndsGame = this.uiManager.getBombEndGame();
+        this.config.theme = this.uiManager.getTheme();
+
+        debugLog('Game config: bombEndsGame=' + this.config.bombEndsGame + 
+                  ', theme=' + this.config.theme);
+
+        this.scoreSystem.updateConfig(this.config);
+        this.scoreSystem.reset();
+
+        this.objectManager.clear();
+        this.particleSystem.clear();
+        this.trailSystem.clear();
+
+        this.lastTime = now();
+        this.lastSpawnTime = 0;
+
+        this.gameState = 'playing';
+        this.uiManager.hideAllScreens();
+
+        if (this.animationFrameId) {
+          cancelAnimationFrame(this.animationFrameId);
+        }
+
+        var self = this;
+        this.animationFrameId = requestAnimationFrame(function(t) { self.gameLoop(t); });
+
+        debugLog('Game started successfully!');
+      };
+
+      GameEngine.prototype.endGame = function() {
+        this.gameState = 'gameOver';
+
+        if (this.animationFrameId) {
+          cancelAnimationFrame(this.animationFrameId);
+          this.animationFrameId = null;
+        }
+
+        if (this.comboTimeout) {
+          clearTimeout(this.comboTimeout);
+          this.comboTimeout = null;
+        }
+
+        var stats = this.scoreSystem.getStats();
+        this.uiManager.showGameOverScreen(
+          stats.score,
+          stats.highScore,
+          stats.maxCombo
+        );
+
+        debugLog('Game ended. Final score: ' + stats.score);
+      };
+
+      GameEngine.prototype.getState = function() {
+        return this.gameState;
+      };
+
+      GameEngine.prototype.getStats = function() {
+        return this.scoreSystem.getStats();
+      };
+
+      function initGame() {
+        debugLog('Initializing game...');
+        
+        var canvas = document.getElementById('gameCanvas');
+        
+        if (!canvas) {
+          debugLog('ERROR: Canvas element not found!');
+          alert('错误：找不到 Canvas 元素！请刷新页面重试。');
+          return;
+        }
+
+        debugLog('Canvas found: ' + canvas.id);
+
+        try {
+          var game = new GameEngine(canvas);
+          debugLog('Game instance created successfully');
+          
+          window.gameInstance = game;
+          
+          if (DEBUG && debugPanel) {
+            debugPanel.classList.add('visible');
+          }
+        } catch (error) {
+          debugLog('ERROR during game initialization: ' + error.message);
+          debugLog(error.stack);
+          alert('游戏初始化出错：' + error.message);
+        }
+      }
+
+      if (document.readyState === 'complete' || 
+          document.readyState === 'interactive') {
+        debugLog('Document already ready, initializing immediately');
+        setTimeout(initGame, 0);
+      } else {
+        debugLog('Waiting for DOMContentLoaded event');
+        document.addEventListener('DOMContentLoaded', initGame);
+      }
+
+      window.addEventListener('load', function() {
+        debugLog('Window load event fired');
+        if (!window.gameInstance) {
+          debugLog('Game not initialized yet, trying again...');
+          initGame();
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
