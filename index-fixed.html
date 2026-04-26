@@ -957,12 +957,23 @@
       };
 
       ScoreSystem.prototype.hitBomb = function() {
+        debugLog('  [ScoreSystem.hitBomb] called');
+        debugLog('  [ScoreSystem.hitBomb] config.bombEndsGame=' + this.config.bombEndsGame);
+        debugLog('  [ScoreSystem.hitBomb] current score=' + this.score);
+        debugLog('  [ScoreSystem.hitBomb] bombPenalty=' + this.config.bombPenalty);
+        
         if (this.config.bombEndsGame) {
+          debugLog('  [ScoreSystem.hitBomb] Returning early because bombEndsGame=true');
           return;
         }
+        
+        var oldScore = this.score;
         this.score = Math.max(0, this.score - this.config.bombPenalty);
         this.resetCombo();
-        debugLog('Bomb hit! Score penalty applied');
+        
+        debugLog('  [ScoreSystem.hitBomb] Score changed: ' + oldScore + ' -> ' + this.score);
+        debugLog('  [ScoreSystem.hitBomb] Combo reset to 0');
+        debugLog('  [ScoreSystem.hitBomb] Done!');
       };
 
       ScoreSystem.prototype.updateTime = function(deltaTime) {
@@ -1042,13 +1053,17 @@
 
         var hitObjects = {};
 
+        debugLog('checkTrailCollision: segments=' + segments.length + ', objects=' + objects.length);
+        
         for (var s = 0; s < segments.length; s++) {
           var segment = segments[s];
           for (var o = 0; o < objects.length; o++) {
             var obj = objects[o];
             if (!obj.isActive || obj.isSliced || hitObjects[obj.id]) continue;
 
-            var collisionRadius = obj.radius * 0.8;
+            var collisionRadius = obj.radius * 0.95;
+
+            debugLog('  Checking ' + obj.type + ' at (' + obj.position.x.toFixed(0) + ',' + obj.position.y.toFixed(0) + '), radius=' + collisionRadius.toFixed(1));
 
             if (lineCircleIntersection(
               segment.start,
@@ -1069,7 +1084,7 @@
               });
 
               hitObjects[obj.id] = true;
-              debugLog('Collision detected with ' + obj.type + ' at (' + 
+              debugLog('*** COLLISION DETECTED *** with ' + obj.type + ' at (' + 
                         intersectionPoint.x.toFixed(0) + ', ' + 
                         intersectionPoint.y.toFixed(0) + ')');
             }
@@ -1246,12 +1261,34 @@
       };
 
       UIManager.prototype.getBombEndGame = function() {
-        if (this.bombEndGameCheckbox && this.bombEndGameCheckbox.offsetParent !== null) {
+        debugLog('getBombEndGame called');
+        debugLog('  checkbox1 exists=' + !!this.bombEndGameCheckbox + 
+                  ', checked=' + (this.bombEndGameCheckbox ? this.bombEndGameCheckbox.checked : 'N/A'));
+        debugLog('  checkbox2 exists=' + !!this.bombEndGameCheckbox2 + 
+                  ', checked=' + (this.bombEndGameCheckbox2 ? this.bombEndGameCheckbox2.checked : 'N/A'));
+        
+        var startScreenVisible = this.startScreen && this.startScreen.style.display !== 'none';
+        var gameOverScreenVisible = this.gameOverScreen && this.gameOverScreen.style.display !== 'none';
+        
+        debugLog('  startScreenVisible=' + startScreenVisible + 
+                  ', gameOverScreenVisible=' + gameOverScreenVisible);
+        
+        if (startScreenVisible && this.bombEndGameCheckbox) {
+          debugLog('  Using checkbox1 (start screen), value=' + this.bombEndGameCheckbox.checked);
           return this.bombEndGameCheckbox.checked;
         }
-        if (this.bombEndGameCheckbox2 && this.bombEndGameCheckbox2.offsetParent !== null) {
+        
+        if (gameOverScreenVisible && this.bombEndGameCheckbox2) {
+          debugLog('  Using checkbox2 (game over screen), value=' + this.bombEndGameCheckbox2.checked);
           return this.bombEndGameCheckbox2.checked;
         }
+        
+        if (this.bombEndGameCheckbox) {
+          debugLog('  Fallback to checkbox1, value=' + this.bombEndGameCheckbox.checked);
+          return this.bombEndGameCheckbox.checked;
+        }
+        
+        debugLog('  Fallback to default: true');
         return true;
       };
 
@@ -1528,14 +1565,25 @@
       };
 
       GameEngine.prototype.handleBombHit = function(object, intersectionPoint) {
+        debugLog('========================================');
+        debugLog('=== BOMB HIT DETECTED ===');
+        debugLog('========================================');
+        debugLog('  config.bombEndsGame = ' + this.config.bombEndsGame);
+        
         object.slice();
+        debugLog('  Bomb marked as sliced');
 
         this.particleSystem.emitBombExplosion(intersectionPoint);
+        debugLog('  Bomb explosion particles emitted');
 
         if (this.config.bombEndsGame) {
+          debugLog('  >>> Calling endGame() because bombEndsGame=true');
           this.endGame();
+          debugLog('  >>> endGame() completed');
         } else {
+          debugLog('  >>> Calling scoreSystem.hitBomb() because bombEndsGame=false');
           this.scoreSystem.hitBomb();
+          debugLog('  >>> scoreSystem.hitBomb() completed, new score=' + this.scoreSystem.score);
         }
       };
 
